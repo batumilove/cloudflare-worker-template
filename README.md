@@ -265,6 +265,14 @@ name = "MY_DO"
 class_name = "MyDurableObject"
 ```
 
+## Scoped Token Rotation (`rotctl`)
+
+CI/CD uses a dedicated, least-privilege Cloudflare API Token (`CLOUDFLARE_API_TOKEN`) — never the Global API Key.
+
+- **Required scopes (account-level):** `Workers Scripts: Edit`, `Account Settings: Read`, `Workers Observability: Edit` (add `D1: Edit` / `Workers KV Storage: Edit` only if the Worker binds them).
+- **Zero-downtime rotation:** Managed by `rotctl` (`rotate` → `/user/tokens/verify` + `wrangler deploy --dry-run` → `gh secret set` via stdin → green CI confirmation → 24 h overlap → revoke previous token).
+- **Workflow contract:** Keep `workflow_dispatch:` enabled in `.github/workflows/ci.yml` so rotations can trigger CI confirmation without empty commits.
+
 ## License
 
 MIT License - see [LICENSE](LICENSE) for details.

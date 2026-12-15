@@ -272,6 +272,13 @@ CI/CD uses a dedicated, least-privilege Cloudflare API Token (`CLOUDFLARE_API_TO
 - **Required scopes (account-level):** `Workers Scripts: Edit`, `Account Settings: Read`, `Workers Observability: Edit` (add `D1: Edit` / `Workers KV Storage: Edit` only if the Worker binds them).
 - **Zero-downtime rotation:** Managed by `rotctl` (`rotate` → `/user/tokens/verify` + `wrangler deploy --dry-run` → `gh secret set` via stdin → green CI confirmation → 24 h overlap → revoke previous token).
 - **Workflow contract:** Keep `workflow_dispatch:` enabled in `.github/workflows/ci.yml` so rotations can trigger CI confirmation without empty commits.
+- **One-command onboarding (on `hermes-vm`):**
+  ```bash
+  node ~/.rotctl/app/bin/rotctl.mjs onboard --config ~/.rotctl/config.json \
+    --target <project>-ci --repo <org>/<repo> --workflow ci.yml [--d1] [--kv] [--r2]
+  ROTCTL_CF_OPERATOR_TOKEN=$(tr -d '\r\n' < ~/.rotctl/operator-token) \
+    node ~/.rotctl/app/bin/rotctl.mjs rotate --config ~/.rotctl/config.json --target <project>-ci
+  ```
 
 ## License
 

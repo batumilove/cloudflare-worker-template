@@ -1,10 +1,10 @@
 # Cloudflare Worker Template
 
-A production-ready Cloudflare Worker template with centralized CI/CD pipeline, comprehensive testing, and security best practices.
+A production-ready Cloudflare Worker template with a repository-local CI/CD pipeline, comprehensive testing, and security best practices.
 
 ## Features
 
-- ✅ **Centralized CI/CD**: Uses `batumi-works/cf-pipeline` for consistent deployments
+- ✅ **CI/CD**: Tests pull requests without deployment credentials
 - ✅ **Testing**: Vitest with Miniflare integration for local testing
 - ✅ **Security**: CORS handling, input validation, error boundaries
 - ✅ **Observability**: Datadog integration for deployment tracking
@@ -157,14 +157,7 @@ npm run test -- --coverage
 
 ## GitHub Actions Setup
 
-The template includes a minimal 5-line GitHub Actions workflow that uses the centralized pipeline:
-
-```yaml
-jobs:
-  ci:
-    uses: batumi-works/cf-pipeline/.github/workflows/ci.yml@v1
-    # ... configuration
-```
+Use Node.js 24 and `npm ci`. Pull requests run the dependency audit, Worker tests and Wrangler dry run. After CI passes, main and develop target the production and staging environments respectively. Configure GitHub environment protection rules and replace the example routes before merging. The deployment job saves deployment history as an artifact for manual rollback.
 
 ### Required Secrets
 
@@ -172,7 +165,6 @@ Add these secrets to your GitHub repository:
 
 1. `CLOUDFLARE_API_TOKEN` - Cloudflare API token with Workers permissions
 2. `DATADOG_API_KEY` - (Optional) Datadog API key for observability
-3. `DATADOG_APP_KEY` - (Optional) Datadog application key
 
 ### Repository Setup
 

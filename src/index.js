@@ -10,9 +10,9 @@
  */
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     try {
-      return await handleRequest(request, env, ctx);
+      return await handleRequest(request, env);
     } catch (error) {
       console.error('Worker error:', error);
       return new Response('Internal Server Error', { status: 500 });
@@ -24,12 +24,11 @@ export default {
  * Handle incoming requests
  * @param {Request} request - The incoming request
  * @param {Object} env - Environment variables and bindings
- * @param {Object} ctx - Execution context
  * @returns {Response} The response
  */
-async function handleRequest(request, env, ctx) {
+async function handleRequest(request, env) {
   const url = new URL(request.url);
-  const { pathname, searchParams } = url;
+  const { pathname } = url;
   
   // Add CORS headers for all responses
   const corsHeaders = {

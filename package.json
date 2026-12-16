@@ -5,13 +5,13 @@
   "main": "src/index.js",
   "type": "module",
   "scripts": {
-    "dev": "cf-scripts dev",
-    "test": "cf-scripts test",
-    "deploy": "cf-scripts deploy",
-    "deploy:staging": "cf-scripts deploy staging",
-    "deploy:production": "cf-scripts deploy production",
-    "validate": "cf-scripts validate",
-    "lint": "eslint src/ --ext .js,.ts",
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "deploy": "wrangler deploy --env production",
+    "deploy:staging": "wrangler deploy --env staging",
+    "deploy:production": "wrangler deploy --env production",
+    "validate": "wrangler deploy --dry-run",
+    "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "build": "echo 'No build step required for basic template'"
   },
@@ -32,20 +32,16 @@
   },
   "homepage": "https://github.com/batumi-works/cloudflare-worker-template#readme",
   "engines": {
-    "node": ">=16.0.0"
-  },
-  "dependencies": {
-    "@batumi/cf-scripts": "^1.0.0"
+    "node": "^22.19.0 || >=24.0.0"
   },
   "devDependencies": {
-    "@cloudflare/vitest-pool-workers": "^0.4.5",
+    "@cloudflare/vitest-plugin": "1.12.0",
     "@cloudflare/workers-types": "^4.20231025.0",
-    "eslint": "^8.54.0",
-    "eslint-config-standard": "^17.1.0",
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
     "typescript": "^5.2.2",
-    "vitest": "^1.0.0"
-  },
-  "peerDependencies": {
-    "wrangler": ">=3.0.0"
+    "vitest": "^4.1.0",
+    "wrangler": "4.174.0"
   }
 }

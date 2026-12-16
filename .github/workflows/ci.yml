@@ -13,34 +13,60 @@ on:
 
 permissions:
   contents: read
-  deployments: write
-  pull-requests: write
-  issues: write
 
 jobs:
   ci:
-    uses: batumi-works/cf-pipeline/.github/workflows/ci.yml@v1
-    with:
-      node_version: '18'
-      wrangler_version: 'latest'
-      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
-      enable_security_scan: true
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY }}
-      DATADOG_APP_KEY: ${{ secrets.DATADOG_APP_KEY }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=moderate
+      - run: npm run lint
+      - run: npm test
+      - run: npm run validate -- --env production
+      - run: npm run validate -- --env staging
 
   deploy:
-    uses: batumi-works/cf-pipeline/.github/workflows/deploy.yml@v1
     needs: ci
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
-    with:
-      environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
-      node_version: '18'
-      wrangler_version: 'latest'
-      dry_run: false
-      enable_rollback: true
-    secrets:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY }}
-      DATADOG_APP_KEY: ${{ secrets.DATADOG_APP_KEY }}
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    concurrency: deploy-${{ github.ref }}
+    env:
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Capture pre-deployment history for manual rollback
+        run: npx wrangler deployments list --env "$TARGET" --json > deployment-history.json
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deployment-history-${{ env.TARGET }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: deployment-history.json
+          if-no-files-found: error
+      - run: npm run "deploy:$TARGET"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      - name: Report deployment to Datadog
+        if: always()
+        continue-on-error: true
+        env:
+          DD_API_KEY: ${{ secrets.DATADOG_API_KEY }}
+          RESULT: ${{ job.status }}
+        run: |
+          if [[ -n "$DD_API_KEY" ]]; then
+            jq -n --arg title "Worker deployment $RESULT" --arg text "$GITHUB_REPOSITORY $TARGET $GITHUB_SHA" \
+              '{title: $title, text: $text}' |
+              curl --fail --silent --show-error --header "DD-API-KEY: $DD_API_KEY" \
+                --header 'Content-Type: application/json' --data-binary @- https://api.datadoghq.com/api/v1/events
+          fi

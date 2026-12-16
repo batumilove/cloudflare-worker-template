@@ -32,7 +32,7 @@
   },
   "homepage": "https://github.com/batumi-works/cloudflare-worker-template#readme",
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.19.0 || >=24.0.0"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.12.0",

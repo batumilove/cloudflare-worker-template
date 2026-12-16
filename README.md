@@ -157,7 +157,9 @@ npm run test -- --coverage
 
 ## GitHub Actions Setup
 
-Use Node.js 24 and `npm ci`. Pull requests run the dependency audit, Worker tests and Wrangler dry run. After CI passes, main and develop target the production and staging environments respectively. Configure GitHub environment protection rules and replace the example routes before merging. The deployment job saves deployment history as an artifact for manual rollback.
+Use Node.js 24 and `npm ci`. Node.js 22 requires at least 22.19.0. CI runs lint, the dependency audit, Worker tests and Wrangler dry runs for both production and staging. After CI passes, main and develop target the production and staging environments respectively. Configure GitHub environment protection rules and replace the example routes before merging. The deployment job saves the target’s history before writing. If history retrieval or upload fails, deployment stops. Provision a new Worker separately if it has no readable history yet.
+
+For manual rollback, retrieve the pre-deployment artifact for the target, run ID and attempt. Compare it with current Cloudflare deployment history before taking action. Direct Wrangler deployments run outside workflow concurrency. If the run was interrupted, check the active version before retrying. The artifact records prior state and does not prove which version went live.
 
 ### Required Secrets
 
@@ -262,8 +264,8 @@ class_name = "MyDurableObject"
 CI/CD uses a dedicated, least-privilege Cloudflare API Token (`CLOUDFLARE_API_TOKEN`) — never the Global API Key.
 
 - **Required scopes (account-level):** `Workers Scripts: Edit`, `Account Settings: Read`, `Workers Observability: Edit` (add `D1: Edit` / `Workers KV Storage: Edit` only if the Worker binds them).
-- **Zero-downtime rotation:** Managed by `rotctl` (`rotate` → `/user/tokens/verify` + `wrangler deploy --dry-run` → `gh secret set` via stdin → green CI confirmation → 24 h overlap → revoke previous token).
-- **Workflow contract:** Keep `workflow_dispatch:` enabled in `.github/workflows/ci.yml` so rotations can trigger CI confirmation without empty commits.
+- Keep `workflow_dispatch` enabled. Dispatching on main or develop can deploy to production or staging. Other refs only run checks.
+- A green run or dry run alone cannot establish which credential GitHub consumed. Before retiring a previous token, verify the target environment and secret scope, confirm the deployment job actually succeeded, and independently match the credential used to the replacement through approved audit evidence. Keep the previous token during the 24-hour overlap and pause retirement if that evidence is missing. Never print token values.
 - **One-command onboarding (on `hermes-vm`):**
   ```bash
   node ~/.rotctl/app/bin/rotctl.mjs onboard --config ~/.rotctl/config.json \

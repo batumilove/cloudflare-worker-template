@@ -24,10 +24,6 @@ name = "my-worker-dev"
 [build]
 command = "npm run build"
 
-# Security settings
-[security]
-# Add security headers by default
-
 # Observability
 [observability]
 enabled = true
@@ -37,6 +33,9 @@ enabled = true
 ENVIRONMENT = "production"
 
 # Environment-specific variables
+[env.production.vars]
+ENVIRONMENT = "production"
+
 [env.staging.vars]
 ENVIRONMENT = "staging"
 
